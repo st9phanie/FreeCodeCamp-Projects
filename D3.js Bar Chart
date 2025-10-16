@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>United States GDP</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+            align-items: center;
+            text-align: center;
+            justify-content: center;
+            margin: 0;
+        }
+
+        #container {
+            width: fit-content;
+            height: fit-content;
+            margin: 20px;
+        }
+
+        .bar:hover {
+            fill: white;
+
+        }
+    </style>
+</head>
+
+<body>
+    <h1>United States GDP</h1>
+    <div id="container"></div>
+
+    <script type="module">
+        import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
+
+        const width = 1000;
+        const height = 500;
+        const padding = 40;
+
+        const tooltip = d3.select("body")
+            .append("div")
+            .attr("id", "tooltip")
+            .style("position", "absolute")
+            .style("opacity", 0)
+            .style("background", "white")
+            .style("border", "1px solid black")
+            .style("padding", "5px")
+            .style("pointer-events", "none");
+
+        fetch('https://raw.githubusercontent.com/freeCodeCamp/ProjectReferenceData/master/GDP-data.json')
+            .then(response => response.json())
+            .then(data => {
+                const dataset = data.data;
+                const dates = dataset.map(d => new Date(d[0]));
+                const gdpValues = dataset.map(d => d[1]);
+                const barWidth = (width - 2 * padding) / dataset.length;
+
+                const xScale = d3.scaleTime()
+                    .domain([new Date(data.from_date), new Date(data.to_date)])
+                    .range([padding, width - padding]);
+
+                const yScale = d3.scaleLinear()
+                    .domain([0, d3.max(gdpValues)])
+                    .range([height - padding, padding]);
+
+                const svg = d3.select('#container')
+                    .append("svg")
+                    .attr("id", "title")
+                    .attr("width", width)
+                    .attr("height", height)
+                    .style("background-color", "white");
+
+                svg.append("g")
+                    .attr("id", "x-axis")
+                    .attr("transform", `translate(0, ${height - padding})`)
+                    .call(d3.axisBottom(xScale));
+
+                svg.append("g")
+                    .attr("id", "y-axis")
+                    .attr("transform", `translate(${padding}, 0)`)
+                    .call(d3.axisLeft(yScale))
+
+                svg.selectAll('rect')
+                    .data(dataset)
+                    .enter()
+                    .append("rect")
+                    .attr('class', 'bar')
+                    .attr('x', (d, i) => xScale(new Date(d[0])))
+                    .attr('y', (d, i) => yScale(d[1]))
+                    .attr('width', barWidth)
+                    .attr('height', d => height - padding - yScale(d[1]))
+                    .attr('fill', 'skyblue')
+                    .attr('data-date', d => d[0])
+                    .attr('data-gdp', d => d[1])
+                    .on("mouseover", function (event, d) {
+                        tooltip.transition().duration(100).style("opacity", 0.9);
+                        tooltip.html(`${d[0]}<br>$${d[1]} Billion`)
+                            .attr("data-date", d[0])
+                            .style("left", event.pageX + 10 + "px")
+                            .style("top", event.pageY - 30 + "px");
+                    })
+                    .on("mouseout", function () {
+                        tooltip.transition().duration(200).style("opacity", 0);
+                    });
+            })
+            .catch(err => console.error('Error loading data:', err));
+
+    </script>
+    <script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+</body>
+
+</html>
